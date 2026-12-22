@@ -11,6 +11,8 @@ from anki.consts import MODEL_CLOZE
 from anki.notes import Note
 from anki.utils import ids2str
 
+from .cleanup import tidy
+from .languages import LANGUAGES, OTHER, Language
 from .text import MEDIA, plain, to_html
 
 
@@ -29,10 +31,15 @@ def side_indexes(notetype: dict[str, Any], config: dict[str, Any]) -> tuple[int,
     return 0, 1
 
 
-def load_cards(
-    col: Collection, config: dict[str, Any], deck_id: int | None = None
-) -> list[tuple[int, str, str]]:
-    """(note id, front, back) as plain text for every note that has both sides."""
+Card = tuple[int, str, str]
+
+
+def language(config: dict[str, Any]) -> Language:
+    return LANGUAGES.get(config.get("language", "tamil"), OTHER)
+
+
+def load_html(col: Collection, config: dict[str, Any], deck_id: int | None = None) -> list[Card]:
+    """(note id, front, back) as stored, for every note that has both sides."""
     query = "select id, mid, flds from notes"
     if deck_id is not None:
         decks = ids2str(col.decks.deck_and_child_ids(deck_id))
@@ -42,10 +49,18 @@ def load_cards(
     for nid, mid, flds in col.db.all(query + " order by id"):
         if where := sides.get(mid):
             fields = flds.split("\x1f")
-            front, back = plain(fields[where[0]]), plain(fields[where[1]])
-            if front and back:
+            front, back = fields[where[0]], fields[where[1]]
+            if plain(front) and plain(back):
                 found.append((nid, front, back))
     return found
+
+
+def as_text(cards: Iterable[Card]) -> list[Card]:
+    return [(nid, plain(front), plain(back)) for nid, front, back in cards]
+
+
+def load_cards(col: Collection, config: dict[str, Any], deck_id: int | None = None) -> list[Card]:
+    return as_text(load_html(col, config, deck_id))
 
 
 def _sides(note: Note, config: dict[str, Any]) -> tuple[int, int]:
@@ -72,6 +87,8 @@ def _write(note: Note, where: tuple[int, int], front: str, back: str) -> None:
     """Only touches a field whose visible text changed, to keep its formatting."""
     for index, text in zip(where, (front, back)):
         if plain(note.fields[index]) != text.strip():
+            if MEDIA.search(note.fields[index]):
+                raise SidesError("This field has audio or images. Edit it in the browser.")
             note.fields[index] = to_html(text)
 
 
@@ -90,9 +107,9 @@ def merge(
     """Save the wording on `keep`, which retains its scheduling, and delete `drop`."""
     note = col.get_note(keep)
     where = _sides(note, config)
-    undo = col.add_custom_undo_entry("Merge duplicate cards")
     _absorb(note, col.get_note(drop))
     _write(note, where, front, back)
+    undo = col.add_custom_undo_entry("Merge duplicate cards")
     col.update_note(note)
     col.remove_notes([drop])
     return col.merge_undo_entries(undo)
@@ -120,29 +137,60 @@ def merge_identical(col: Collection, pairs: Iterable[tuple[int, int]]) -> OpChan
 
 
 def split(
-    col: Collection, nid: int, parts: Sequence[tuple[str, str]], config: dict[str, Any]
+    col: Collection,
+    nid: int,
+    parts: Sequence[tuple[str, str]],
+    config: dict[str, Any],
+    reuse: bool = True,
 ) -> OpChanges:
-    """The original note becomes the first part; the rest become new notes."""
+    """With `reuse` the original note becomes the first part, keeping its history.
+    Otherwise every part is a new note and the original is deleted."""
     note = col.get_note(nid)
     where = _sides(note, config)
     card = note.cards()[0]
     deck = card.odid or card.did  # odid is the home deck of a card in a filtered deck
+    reuse = reuse and bool(parts)
+    if reuse:
+        _write(note, where, *parts[0])
     undo = col.add_custom_undo_entry("Split card")
-    _write(note, where, *parts[0])
-    col.update_note(note)
-    for front, back in parts[1:]:
+    if reuse:
+        col.update_note(note)
+    for front, back in parts[1:] if reuse else parts:
         new = col.new_note(note.note_type())
         new.tags = list(note.tags)
         new.fields[where[0]], new.fields[where[1]] = to_html(front), to_html(back)
         col.add_note(new, deck)
+    if not reuse:
+        col.remove_notes([nid])
     return col.merge_undo_entries(undo)
 
 
-def rewrite(col: Collection, nid: int, front: str, back: str, config: dict[str, Any]) -> OpChanges:
-    note = col.get_note(nid)
-    _write(note, _sides(note, config), front, back)
-    undo = col.add_custom_undo_entry("Rewrite card")
-    col.update_note(note)
+def rewrite(col: Collection, cards: Iterable[Card], config: dict[str, Any]) -> OpChanges:
+    """Save new wording. Formatting is tidied first so markup such as bold
+    survives when the visible text ends up the same."""
+    notes = []
+    for nid, front, back in cards:
+        note = col.get_note(nid)
+        where = _sides(note, config)
+        for index in where:
+            note.fields[index] = tidy(note.fields[index], language(config))[0]
+        _write(note, where, front, back)
+        notes.append(note)
+    undo = col.add_custom_undo_entry("Rewrite cards")
+    col.update_notes(notes)
+    return col.merge_undo_entries(undo)
+
+
+def tidy_notes(col: Collection, nids: Iterable[int], config: dict[str, Any]) -> OpChanges:
+    """Apply the formatting rules to both sides, leaving other fields alone."""
+    changed = []
+    for nid in nids:
+        note = col.get_note(nid)
+        for index in _sides(note, config):
+            note.fields[index] = tidy(note.fields[index], language(config))[0]
+        changed.append(note)
+    undo = col.add_custom_undo_entry("Fix card formatting")
+    col.update_notes(changed)
     return col.merge_undo_entries(undo)
 
 

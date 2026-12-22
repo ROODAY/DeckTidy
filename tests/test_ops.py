@@ -65,9 +65,20 @@ def test_split_keeps_original_and_deck(col):
     assert cards(col) == [("paadu / aadu", "to sing / to dance")]
 
 
+def test_split_list_replaces_the_card(col):
+    nid = add(col, "Common strong verbs", "padi (study), kudi (drink), adi (hit)", reps=9)
+    ops.split(col, nid, [("kudi", "to drink"), ("adi", "to hit")], {}, reuse=False)
+    assert cards(col) == [("kudi", "to drink"), ("adi", "to hit")]
+    assert nid not in col.find_notes("")
+    col.undo()
+    assert ops.reviews(col, nid) == 9
+    ops.split(col, nid, [], {}, reuse=False)
+    assert cards(col) == []
+
+
 def test_rewrite_escapes_text(col):
     nid = add(col, "x", "y")
-    ops.rewrite(col, nid, "a < b", "one\ntwo", {})
+    ops.rewrite(col, [(nid, "a < b", "one\ntwo")], {})
     assert col.get_note(nid).fields == ["a &lt; b", "one<br>two"]
 
 
@@ -79,3 +90,23 @@ def test_load_cards_by_deck_skips_cloze(col):
     assert cards(col) == [("Nila", "Moon")]
     assert ops.load_cards(col, {}, col.decks.id("Other")) == []
     assert [name for name, _ in ops.deck_choices(col)] == ["Other", "Tamil"]
+
+
+def test_tidy_notes_keeps_markup_and_undoes(col):
+    nid = add(col, "ezhudhu&nbsp;", "<b>to write</b> (weak verb).")
+    ops.tidy_notes(col, [nid], {})
+    assert col.get_note(nid).fields == ["Ezhudhu", "<b>To write</b> [Weak verb]"]
+    col.undo()
+    assert col.get_note(nid)["Front"] == "ezhudhu&nbsp;"
+
+
+def test_editing_never_drops_media(col):
+    a = add(col, "Nila", 'Moon <img src="m.png">')
+    b = add(col, "nila", "moon")
+    with pytest.raises(ops.SidesError):
+        ops.rewrite(col, [(b, "Nilaa", "Moon"), (a, "Nila", "The moon")], {})
+    with pytest.raises(ops.SidesError):
+        ops.merge(col, a, b, "Nila", "The moon", {})
+    assert cards(col) == [("Nila", "Moon"), ("nila", "moon")]
+    ops.merge(col, a, b, "Nilaa", "Moon", {})
+    assert col.get_note(a).fields == ["Nilaa", 'Moon <img src="m.png">']

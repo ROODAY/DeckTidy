@@ -15,6 +15,7 @@
         "threshold": 0.9
     },
     "front_field": "",
-    "phonetics": "tamil",
+    "language": "tamil",
+    "proofreading_rules": [],
     "warn_when_adding": true
 }

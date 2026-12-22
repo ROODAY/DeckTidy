@@ -10,7 +10,8 @@ from difflib import SequenceMatcher
 from itertools import combinations
 from operator import mul
 
-from .text import alternatives, meaning_key, normalized, spelling_key, words
+from .languages import TAMIL, Language
+from .text import alternatives, meaning_key, normalized, words
 
 IDENTICAL = "Identical"
 DUPLICATE = "Likely duplicate"
@@ -54,7 +55,7 @@ class Pair:
         return (self.a.nid, self.b.nid)
 
 
-def prepare(cards: Iterable[tuple[int, str, str]], phonetics: str = "tamil") -> list[Entry]:
+def prepare(cards: Iterable[tuple[int, str, str]], language: Language = TAMIL) -> list[Entry]:
     """Work out which side holds the meaning, then build the lookup keys.
 
     Most cards run target -> meaning, so a word mostly seen on backs marks the
@@ -76,11 +77,26 @@ def prepare(cards: Iterable[tuple[int, str, str]], phonetics: str = "tamil") -> 
     for e in entries:
         e.reversed = lean(e.front) > 0.5 and lean(e.back) < -0.1
         e.target, e.meaning = (e.back, e.front) if e.reversed else (e.front, e.back)
-        keys = {spelling_key(part, phonetics) for part in alternatives(e.target)}
-        e.keys = {k for k in keys if len(k) >= 3}
-        e.meanings = {k for k in map(meaning_key, alternatives(e.meaning)) if k}
-        e.tokens = set(words(e.meaning)) - {"to", "a", "an", "the"}
+        _index(e, language)
     return entries
+
+
+def _index(e: Entry, language: Language) -> None:
+    keys = {language.key(part) for part in alternatives(e.target)}
+    e.keys = {k for k in keys if len(k) >= 2}
+    e.meanings = {k for k in map(meaning_key, alternatives(e.meaning)) if k}
+    e.tokens = set(words(e.meaning)) - {"to", "a", "an", "the"}
+
+
+def find_known(entries: Iterable[Entry], front: str, back: str, language: Language) -> Entry | None:
+    """A card that already teaches this word with this meaning."""
+    new = Entry(0, front, back, target=front, meaning=back)
+    _index(new, language)
+    for e in entries:
+        if new.keys & e.keys and new.keys <= e.keys:
+            if _meaning(new, e, defaultdict(lambda: 1.0)) >= MIN_MEANING:
+                return e
+    return None
 
 
 def _overlap(a: set[str], b: set[str]) -> float:
@@ -122,7 +138,8 @@ def _classify(a: Entry, b: Entry, weight: dict[str, float]) -> Pair | None:
         return Pair(a, b, DUPLICATE, (spelling + meaning) / 2, note)
     if meaning >= STRONG_MEANING:
         return Pair(a, b, MEANING, meaning, note)
-    if spelling >= VERY_NEAR_SPELLING:
+    # Two-letter keys clash too often to mean anything without a shared meaning.
+    if spelling >= VERY_NEAR_SPELLING and max(map(len, a.keys)) > 2:
         return Pair(a, b, SPELLING, spelling, note)
     return None
 

@@ -1,15 +1,17 @@
 import pytest
 
+from anki_dupe_embedder.languages import OTHER, TAMIL
 from anki_dupe_embedder.match import (
     DUPLICATE,
     IDENTICAL,
     MEANING,
     SPELLING,
+    find_known,
     find_pairs,
     nearest,
     prepare,
 )
-from anki_dupe_embedder.text import plain, spelling_key, to_html
+from anki_dupe_embedder.text import is_word_list, plain, to_html
 
 # Enough ordinary cards for the meaning side to be recognisable.
 DECK = [
@@ -64,8 +66,30 @@ def test_only_limits_to_one_note():
 
 
 def test_spelling_key():
-    assert spelling_key("Thodarndhu") == spelling_key("thodarnthu")
-    assert spelling_key("Thodarndhu", "none") != spelling_key("thodarnthu", "none")
+    assert TAMIL.key("Thodarndhu") == TAMIL.key("thodarnthu")
+    assert OTHER.key("Thodarndhu") != OTHER.key("thodarnthu")
+
+
+def test_find_known():
+    cards = [("Kudi [Strong verb]", "To drink"), ("poo", "to go"), *DECK]
+    entries = prepare((i, f, b) for i, (f, b) in enumerate(cards, 1))
+    assert find_known(entries, "kudi", "drink", TAMIL).nid == 1
+    assert find_known(entries, "Poo [Weak verb]", "To go", TAMIL).nid == 2
+    assert find_known(entries, "kudi", "hut", TAMIL) is None
+    assert find_known(entries, "adi", "to hit", TAMIL) is None
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Strong verbs: padi (study/read), mudi (finish), adi (hit).", True),
+        ("kodu = to give. edu = to take.", True),
+        ("Hard / effort (adverb)", False),
+        ("I drink / I am drinking (present)", False),
+    ],
+)
+def test_is_word_list(text, expected):
+    assert is_word_list(text) == expected
 
 
 def test_html_round_trip():

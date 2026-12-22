@@ -1,27 +1,16 @@
-"""Text cleaning and the spelling-insensitive key for romanized Tamil."""
+"""Turning card fields into comparable text."""
 
 from __future__ import annotations
 
 import html
 import re
 
-TAMIL_SCRIPT = re.compile("[\u0b80-\u0bff]")
 MEDIA = re.compile(r"<img|<audio|<video|\[sound:|\[anki:", re.I)
 
 _BREAKS = re.compile(r"<br\s*/?>|</?(?:div|p|li|ul|ol|tr)\b[^>]*>", re.I)
 _TAGS = re.compile(r"<[^>]+>")
 _BRACKETS = re.compile(r"\[[^\]]*\]|\([^)]*\)")
 _ALTERNATIVES = re.compile(r"\s*(?:[/;]|,(?!\d{3}))\s*")
-
-# Romanized Tamil has no single spelling: zh/l, th/dh/d/t, long/short vowels
-# and doubled consonants all vary between cards. Order matters.
-_TAMIL_RULES = [
-    ("zh", "l"), ("ae", "e"), ("ee", "i"), ("oo", "u"),
-    ("th", "t"), ("dh", "t"), ("d", "t"),
-    ("kh", "k"), ("gh", "k"), ("g", "k"),
-    ("ch", "s"), ("sh", "s"), ("c", "s"), ("j", "s"),
-    ("b", "p"), ("w", "v"),
-]  # fmt: skip
 
 
 def plain(field: str) -> str:
@@ -46,14 +35,13 @@ def alternatives(text: str) -> list[str]:
     return [part for part in _ALTERNATIVES.split(bare) if part.strip()]
 
 
-def spelling_key(text: str, phonetics: str = "tamil") -> str:
-    key = "".join(ch for ch in text.lower() if ch.isalnum())
-    if phonetics != "tamil":
-        return key
-    for old, new in _TAMIL_RULES:
-        key = key.replace(old, new)
-    key = re.sub(r"(.)\1+", r"\1", key)
-    return re.sub(r"^y(?=[ei])", "", key)
+_LISTED = re.compile(r"[^\W\d_]\s*\([^)]+\)\s*(?:[,;/.]|$)|\s=\s")
+
+
+def is_word_list(text: str) -> bool:
+    """'padi (study), kudi (drink), adi (hit)' or 'kodu = give. edu = take.'"""
+    found = _LISTED.findall(text)
+    return len(found) >= 3 or sum("=" in f for f in found) >= 2
 
 
 def words(text: str) -> list[str]:

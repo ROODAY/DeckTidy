@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from anki_dupe_embedder import assistant, providers
+from anki_dupe_embedder.languages import OTHER, TAMIL
 from anki_dupe_embedder.match import find_pairs, prepare
 from anki_dupe_embedder.providers import Chat, Embedder, ProviderError
 from anki_dupe_embedder.store import Store, embed_cached
@@ -110,7 +111,7 @@ def test_judge_ignores_unknown_ids_and_keeps_partial_results(server, monkeypatch
         (400, {"error": {"message": "low credit"}}),
         message({"results": [good]}),
     ]
-    answers, error = assistant.judge(claude(server), pairs)
+    answers, error = assistant.judge(claude(server), TAMIL, pairs)
     assert answers[pairs[0].ids]["verdict"] == "duplicate"
     assert "low credit" in error
 
@@ -118,12 +119,12 @@ def test_judge_ignores_unknown_ids_and_keeps_partial_results(server, monkeypatch
 def test_sweep_and_split(server):
     entries = prepare([(5, "Nila", "Moon"), (7, "Sandhiran", "Moon"), (9, "a / b", "one / two")])
     server.replies = [message({"groups": [{"ids": [1, 0, 44], "reason": "r"}]})]
-    assert assistant.sweep(claude(server), entries)[0] == {(5, 7): "r"}
+    assert assistant.sweep(claude(server), TAMIL, entries)[0] == {(5, 7): "r"}
     parts = [{"front": "a", "back": "one"}, {"front": "b", "back": "two"}]
     server.replies = [
         message({"results": [{"id": 0, "split": True, "parts": parts, "reason": "r"}]})
     ]
-    answer = assistant.split(claude(server), entries[2:])[0][9]
+    answer = assistant.split(claude(server), TAMIL, entries[2:])[0][9]
     assert answer["parts"] == [("a", "one"), ("b", "two")]
 
 
@@ -150,3 +151,39 @@ def test_store_forgets_edited_cards(tmp_path):
     assert again.get("kept", b, a)
     b.back = "The moon"
     assert not again.get("kept", a, b)
+
+
+def test_proofread_records_cards_that_are_fine(server):
+    a, b, c = prepare([(1, "Nila", "Mooon"), (2, "Kadal", "Sea"), (3, "Vaanam", "Tree")])
+    row = {"reason": "typo", "question": ""}
+    server.replies = [
+        message(
+            {
+                "results": [
+                    {"id": 0, "front": "Nila", "back": "Moon", **row},
+                    {"id": 1, "front": "Kadal", "back": "Sea", **row},
+                    {"id": 2, "front": "Vaanam", "back": "Tree", "reason": "", "question": "Sky?"},
+                ]
+            }
+        )
+    ]
+    prompt = assistant.proofread_prompt(TAMIL, ["Keep {braces} as they are."])
+    request = [(a, {"nila": {"nila": 3, "nilaa": 1}}), (b, {}), (c, {})]
+    answers, error = assistant.proofread(claude(server), prompt, request)
+    assert not error
+    assert answers[1]["back"] == "Moon"
+    assert answers[2] == {}
+    assert answers[3]["question"] == "Sky?"
+    assert server.seen[0][2]["system"].endswith("- Keep {braces} as they are.")
+    assert "[Weak verb]" in prompt
+    sent = json.loads(server.seen[0][2]["messages"][0]["content"])
+    assert "spellings" in sent[0] and "spellings" not in sent[1]
+
+
+@pytest.mark.parametrize("language", [TAMIL, OTHER])
+@pytest.mark.parametrize("name", ["_JUDGE", "_SWEEP", "_SPLIT", "_ROMANIZE", "_PROOFREAD"])
+def test_prompts_are_filled_in(language, name):
+    prompt = assistant._prompt(getattr(assistant, name), language)
+    assert "{" not in prompt
+    assert language.context in prompt
+    assert ("Tamil" in prompt) == (language is TAMIL)

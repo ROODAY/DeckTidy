@@ -16,6 +16,8 @@ Restart isn't needed after changing these; reopen **Tools > Find Duplicate Cards
 
 **front_field**, **back_field**: field names to compare. Empty means the first two fields.
 
-**phonetics**: `tamil` treats common romanized Tamil spellings as equal (th/dh/d, zh/l, aa/a). `none` compares letters as written.
+**language**: `tamil` treats common romanized Tamil spellings as equal (th/dh/d, zh/l, aa/a), tells the AI about them, and shows the Romanize tab. `other` compares letters as written and lets the AI work out the language.
 
 **warn_when_adding**: ask before adding a card you may already have.
+
+**proofreading_rules**: your own instructions for *Proofread with AI*, as a list of sentences. For example: `["Write numbers as digits on the English side."]`. With `language` set to `tamil`, the AI already adds labels such as `[Noun]`, `[Adj.]`, `[Weak verb]` and `[-ndh for past]`; a rule here can override that. Changing the rules makes every card eligible for proofreading again.

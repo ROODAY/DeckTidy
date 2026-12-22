@@ -1,4 +1,4 @@
-"""Finds duplicate, multi-word and Tamil-script cards. Entry point for Anki."""
+"""Finds duplicate cards and tidies a deck. Entry point for Anki."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def _warn_before_adding(problems: list[str], note) -> None:
     if not front or not back:
         return
     cards = [*ops.load_cards(mw.col, settings), (0, front, back)]
-    pairs = find_pairs(prepare(cards, settings.get("phonetics", "tamil")), only=0)
+    pairs = find_pairs(prepare(cards, ops.language(settings)), only=0)
     similar = [p.b for p in pairs if p.kind in (IDENTICAL, DUPLICATE)]
     if similar:
         listed = "\n".join(f"• {e.front}  →  {e.back}" for e in similar[:5])

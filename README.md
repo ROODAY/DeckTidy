@@ -1,15 +1,16 @@
 # Anki Dupe Embedder
 
-An Anki desktop add-on that finds duplicate cards Anki's own check misses: typos, different romanized spellings, reworded meanings and reversed cards. It can also split cards that hold several words and replace Tamil script with romanized Tamil.
+An Anki desktop add-on that finds duplicate cards Anki's own check misses: typos, different romanized spellings, reworded meanings and reversed cards. It can also split cards that hold several words, fix formatting, proofread, and replace Tamil script with romanized Tamil.
 
-It was built for a romanized Tamil and English deck. The local matching also works on other two-sided cards if you set `phonetics` to `none`, with some limits: it treats accented letters as different (`élève` and `eleve`), and it ignores spellings under three characters, which rules out many Chinese and Japanese words. The AI prompts and the Romanize tab are written for Tamil.
+It was built for a romanized Tamil and English deck. The local matching also works on other two-sided cards if you set `language` to `other`, with some limits: it treats accented letters as different (`élève` and `eleve`), and it ignores the spelling of single-character words, which affects Chinese and Japanese. To support another language properly, add a profile to [languages.py](anki_dupe_embedder/languages.py).
 
 ## What it does
 
-**Tools > Find Duplicate Cards** opens a window with three tabs:
+**Tools > Find Duplicate Cards** opens a window with four tabs:
 
 - **Duplicates** lists likely pairs. Merging keeps the card you choose, with its review history, and deletes the other. *Keep both* stops a pair being suggested again until one of the cards is edited.
-- **Split** lists cards such as `paadu / aadu`. The first part keeps the original card's history and the rest become new cards.
+- **Split** lists cards such as `paadu / aadu`. The first part keeps the original card's history and the rest become new cards. Lists of example words become one card per word, leaving out words that already have a card. Words that share a meaning can stay together.
+- **Clean up** fixes spacing, capitals and labels without AI, in bulk. *Proofread with AI* suggests spelling and grammar fixes card by card, adds labels to Tamil words (`[Noun]`, `[Adj.]`, `[Weak verb]`, `[-ndh for past]`), and asks when a translation looks wrong. Label changes can be saved in bulk. You can add your own rules in the config.
 - **Romanize** lists cards that contain Tamil script.
 
 It also asks before you add a card you may already have. That check covers Anki's standard Add window. For cards added on a phone or in the experimental new editor, open the window and rescan.
@@ -18,7 +19,7 @@ Nothing changes until you press a button, and each change is one undo step.
 
 ## How matching works
 
-1. **Locally, for free.** Spellings are reduced to a rough sound (`Thodarndhu` = `thodarnthu`), and meanings are compared by their words. About 1,400 cards take under a second.
+1. **Locally, for free.** Spellings are reduced to a rough sound (`Thodarndhu` = `thodarnthu`), and meanings are compared by their words. About 2,200 cards take under a second.
 2. **With a chat model, optionally.** *Check with AI* judges the pairs on screen. *AI sweep* sends the whole deck to look for missed ones.
 3. **With an embedder, optionally.** This finds close meanings. It is off by default: on the deck this was built for, bge-m3 mostly added pairs that weren't duplicates, such as "It is cloudy" and "It was cloudy", and it couldn't read romanized Tamil.
 
