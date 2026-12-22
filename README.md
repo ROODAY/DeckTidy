@@ -2,7 +2,7 @@
 
 An Anki desktop add-on that finds duplicate cards Anki's own check misses: typos, different romanized spellings, reworded meanings and reversed cards. It can also split cards that hold several words and replace Tamil script with romanized Tamil.
 
-It was built for a romanized Tamil deck, but the matching works on any two-sided cards.
+It was built for a romanized Tamil and English deck. The local matching also works on other two-sided cards if you set `phonetics` to `none`, with some limits: it treats accented letters as different (`élève` and `eleve`), and it ignores spellings under three characters, which rules out many Chinese and Japanese words. The AI prompts and the Romanize tab are written for Tamil.
 
 ## What it does
 
@@ -52,3 +52,7 @@ pip install aqt==26.11 pytest ruff
 pytest
 ruff check .
 ```
+
+## License
+
+[AGPL-3.0](LICENSE)
