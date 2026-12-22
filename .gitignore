@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+meta.json
+user_files/
+*.anki2*
+*.apkg
+*.colpkg

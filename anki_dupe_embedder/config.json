@@ -1,0 +1,20 @@
+{
+    "back_field": "",
+    "chat": {
+        "api_key": "",
+        "base_url": "",
+        "effort": "medium",
+        "model": "",
+        "provider": "anthropic"
+    },
+    "embeddings": {
+        "api_key": "",
+        "base_url": "",
+        "model": "",
+        "provider": "",
+        "threshold": 0.9
+    },
+    "front_field": "",
+    "phonetics": "tamil",
+    "warn_when_adding": true
+}
