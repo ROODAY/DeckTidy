@@ -65,12 +65,12 @@ def settings(config: dict[str, Any], presets: dict[str, dict[str, Any]]) -> dict
         merged["api_key"] = os.environ.get(merged["env"], "")
         if not merged["api_key"]:
             raise ProviderError(
-                f"No API key for {name}. Add it in Tools > Add-ons > Config, "
+                f"No API key for {name}. Add it in Deck Tidy's Settings, "
                 f"or set {merged['env']} and restart Anki."
             )
-    for needed in ("base_url", "model"):
+    for needed, label in (("base_url", "the server address"), ("model", "a model")):
         if not merged.get(needed):
-            raise ProviderError(f"Set {needed!r} for {name} in Tools > Add-ons > Config.")
+            raise ProviderError(f"Set {label} for {name} in Deck Tidy's Settings.")
     merged["base_url"] = merged["base_url"].rstrip("/")
     return merged
 

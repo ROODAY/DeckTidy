@@ -11,5 +11,6 @@ select = ["E", "F", "I", "UP", "B"]
 ignore = ["B905"]
 
 [tool.ruff.lint.per-file-ignores]
-"anki_dupe_embedder/ui.py" = ["F403", "F405"]  # aqt.qt is meant to be star-imported
+# aqt.qt is meant to be star-imported
+"anki_dupe_embedder/{settings,ui}.py" = ["F403", "F405"]
 "tests/*" = ["E402"]

@@ -95,7 +95,7 @@ def test_missing_settings(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with pytest.raises(ProviderError, match="No API key"):
         Chat({"provider": "anthropic"})
-    with pytest.raises(ProviderError, match="'model'"):
+    with pytest.raises(ProviderError, match="Set a model for openai"):
         Chat({"provider": "openai", "api_key": "k"})
 
 

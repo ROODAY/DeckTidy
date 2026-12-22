@@ -11,8 +11,8 @@ except ImportError:  # the matching code can be used and tested without Anki's G
 def _warn_before_adding(problems: list[str], note) -> None:
     from . import ops
     from .match import DUPLICATE, IDENTICAL, find_pairs, prepare
+    from .settings import config
     from .text import plain
-    from .ui import config
 
     settings = config()
     where = ops.side_indexes(note.note_type(), settings)
@@ -34,12 +34,14 @@ def _setup() -> None:
     from aqt import gui_hooks
     from aqt.qt import QAction, qconnect
 
+    from .settings import ADDON, open_settings
     from .ui import ReviewDialog
 
     aqt.dialogs.register_dialog("DupeEmbedder", ReviewDialog)
-    action = QAction("Find Duplicate Cards...", mw)
+    action = QAction("Deck Tidy", mw)
     qconnect(action.triggered, lambda: aqt.dialogs.open("DupeEmbedder"))
     mw.form.menuTools.addAction(action)
+    mw.addonManager.setConfigAction(ADDON, open_settings)
     gui_hooks.add_cards_might_add_note.append(_warn_before_adding)
 
 

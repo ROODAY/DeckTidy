@@ -30,10 +30,10 @@ from .match import (
     prepare,
 )
 from .providers import Chat, Embedder
+from .settings import ADDON, config, open_settings
 from .store import Store, embed_cached
 from .text import alternatives, is_word_list, plain, to_html
 
-ADDON = __name__.split(".")[0]
 AI_FOUND = "Found by AI"
 CLOSE = "Close meaning"
 AI_LABELS = {
@@ -41,10 +41,6 @@ AI_LABELS = {
     assistant.RELATED: "Related, keep both",
     assistant.DIFFERENT: "Different",
 }
-
-
-def config() -> dict[str, Any]:
-    return mw.addonManager.getConfig(ADDON) or {}
 
 
 def user_files() -> Path:
@@ -149,7 +145,7 @@ class CleanRow:
 class ReviewDialog(QDialog):
     def __init__(self) -> None:
         super().__init__(None, Qt.WindowType.Window)
-        self.setWindowTitle("Duplicate Cards")
+        self.setWindowTitle("Deck Tidy")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.config = config()
         self.language = ops.language(self.config)
@@ -171,14 +167,12 @@ class ReviewDialog(QDialog):
         self.tabs.addTab(self._duplicates_tab(), "Duplicates")
         self.tabs.addTab(self._split_tab(), "Split")
         self.tabs.addTab(self._clean_tab(), "Clean up")
-        romanize = self._romanize_tab()
-        if self.language.script:
-            self.tabs.addTab(romanize, "Romanize")
-        else:
-            romanize.setParent(self)
-            romanize.hide()
+        self.romanize_at = self.tabs.addTab(self._romanize_tab(), "Romanize")
+        self._apply_settings()
         layout = QVBoxLayout(self)
-        layout.addLayout(row(QLabel("Deck:"), self.deck, button("Rescan", self.scan), None))
+        settings = button("Settings", lambda: open_settings(self))
+        rescan = button("Rescan", self.scan)
+        layout.addLayout(row(QLabel("Deck:"), self.deck, rescan, None, settings))
         layout.addWidget(self.tabs)
         self.resize(1050, 720)
         restoreGeom(self, "dupeEmbedder")
@@ -203,8 +197,14 @@ class ReviewDialog(QDialog):
         callback()
 
     def reopen(self, *_args: Any) -> None:
-        self.config = config()
+        self._apply_settings()
         self.scan()
+
+    def _apply_settings(self) -> None:
+        self.config = config()
+        self.language = ops.language(self.config)
+        self.tabs.setTabVisible(self.romanize_at, self.language.script is not None)
+        self.embed_button.setVisible(bool(self.config.get("embeddings", {}).get("provider")))
 
     def _background(self, label: str, work: Callable[[], Any], done: Callable[[Any], None]) -> None:
         """Run `work` off the main thread, with the window blocked meanwhile."""
@@ -314,8 +314,8 @@ class ReviewDialog(QDialog):
                 "AI sweep", self.sweep, "Send the whole deck to the AI to find missed duplicates"
             ),
         )
-        if self.config.get("embeddings", {}).get("provider"):
-            top.addWidget(button("Embedding search", self.embed))
+        self.embed_button = button("Embedding search", self.embed)
+        top.addWidget(self.embed_button)
 
         self.table = CardTable(["Match", "AI verdict", "Card A", "Card B"], self._show_pair)
         header = self.table.horizontalHeader()

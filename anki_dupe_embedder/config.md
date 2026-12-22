@@ -1,4 +1,4 @@
-Restart isn't needed after changing these; reopen **Tools > Find Duplicate Cards**.
+These are the values behind Deck Tidy's **Settings** window, which is the easier way to change them.
 
 **chat**: the AI used by "Check with AI", "AI sweep" and "Suggest with AI".
 
