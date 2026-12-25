@@ -10,7 +10,7 @@ It was built for a romanized Tamil and English deck. The local matching also wor
 
 - **Duplicates** lists likely pairs. Merging keeps the card you choose, with its review history, and deletes the other. *Keep both* stops a pair being suggested again until one of the cards is edited.
 - **Split** lists cards such as `paadu / aadu`. The first part keeps the original card's history and the rest become new cards. Lists of example words become one card per word, leaving out words that already have a card. Words that share a meaning can stay together.
-- **Clean up** fixes spacing, capitals and labels without AI, in bulk. *Proofread with AI* suggests spelling and grammar fixes card by card, adds labels to Tamil words (`[Noun]`, `[Adj.]`, `[Weak verb]`, `[-ndh for past]`), and asks when a translation looks wrong. Label changes can be saved in bulk. You can add your own rules in the settings.
+- **Clean up** fixes spacing, capitals, labels and leftover HTML from pasted text without AI, in bulk. *Proofread with AI* suggests spelling and grammar fixes card by card, adds labels to Tamil words (`[Noun]`, `[Adj.]`, `[Weak verb]`, `[-ndh for past]`), and asks when a translation looks wrong. Label changes can be saved in bulk. You can add your own rules in the settings.
 - **Romanize** lists cards that contain Tamil script.
 
 It also asks before you add a card you may already have. That check covers Anki's standard Add window. For cards added on a phone or in the experimental new editor, open the window and rescan.

@@ -18,6 +18,18 @@ from anki_dupe_embedder.match import prepare
         ("Kee(l) (-tt for the past tense)", "Kee(l) [-tt for past]"),
         ("Valar [-ndh past tense]", "Valar [-ndh for past]"),
         ("A form used in the past", "A form used in the past"),
+        ("I&#x27;m &quot;here&quot; &gt; there", 'I\'m "here" &gt; there'),
+        ('<span style="font-weight: 700;">Maths</span>', "<b>Maths</b>"),
+        ('Neera<span style="color: rgb(255, 255, 255);"> </span>sey', "Neera sey"),
+        ('<span style="color: red;">Red</span>', '<span style="color: red;">Red</span>'),
+        ('<span class="x">Red</span>', '<span class="x">Red</span>'),
+        (
+            '<span style="font-size: 9px;">A <span style="color: red;">b</span> c</span>',
+            'A <span style="color: red;">b</span> c',
+        ),
+        ("<div>For you</div>", "For you"),
+        ("A<div>b</div><div><br></div><div>c</div>", "A<br>b<br><br>c"),
+        ('<div align="center">A</div>', '<div align="center">A</div>'),
         ("Day.", "Day"),
         ("It came.", "It came."),
         ("To go. To come.", "To go. To come."),
@@ -30,7 +42,7 @@ from anki_dupe_embedder.match import prepare
         ("Yes ...", "Yes ..."),
         ('<span style="a/b">big</span>', '<span style="a/b">Big</span>'),
         ('moon <img src="a/b.png">', 'moon <img src="a/b.png">'),
-        ("it&#x27;s", "It&#x27;s"),
+        ("it&#x27;s", "It's"),
     ],
 )
 def test_tidy(before, after):

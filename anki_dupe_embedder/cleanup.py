@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from html import unescape
 
 from .languages import Language
 from .match import Entry
@@ -16,12 +17,53 @@ _PLACEHOLDER = r"\[?\b(?:noun|verb|infinitive|adjective|number)\b\]?"
 _PLUS_AFTER = re.compile(rf"({_PLACEHOLDER})\s*\+\s*", re.I)
 _PLUS_BEFORE = re.compile(rf"(?<=\S)\s*\+\s*(?={_PLACEHOLDER})", re.I)
 _PARENS = re.compile(r"(\([^)]*\)|\[[^\]]*\])")
+_QUOTE_CODES = re.compile(r"&(?:#x27|#0*39|apos|quot|#34);", re.I)
+_BOLD = re.compile(r"font-weight:\s*(?:bold|[6-9]00)")
+# Styles that come along when text is pasted, and that nobody would pick on purpose.
+_PASTED_STYLE = re.compile(
+    r"(?:font-(?:family|size|variant|feature|kerning|optical|size-adjust|stretch|language)"
+    r"|white-space|line-height|vertical-align:\s*baseline|letter-spacing|text-wrap)[^;]*"
+    r"|font-weight:\s*(?:normal|400)|font-style:\s*normal|text-decoration[\w-]*:\s*none"
+    r"|background(?:-color)?:\s*(?:transparent|initial)"
+    r"|color:\s*(?:rgb\((?:0, ?0, ?0|255, ?255, ?255)\)|inherit|black|white)"
+)
 _SLASH = re.compile(r"(?<=[^\W\d_])(?: */ *)(?=[^\W\d_])")
 
 
 def _in_text(html: str, change) -> str:
     """Apply `change` to the text between tags."""
     return "".join(p if p.startswith("<") else change(p) for p in _TAG.split(html))
+
+
+def _span(tag: str) -> str:
+    """What a <span> should become: nothing, bold, or itself if it may be deliberate."""
+    style = re.search(r'\bstyle="([^"]*)"', tag)
+    if re.search(r"\b(?!style|id)[\w-]+=\"", re.sub(r'style="[^"]*"', "", tag)):
+        return tag
+    rules = [r.strip().lower() for r in (style[1] if style else "").split(";") if r.strip()]
+    kept = [r for r in rules if not _PASTED_STYLE.fullmatch(r)]
+    if not kept:
+        return ""
+    return "<b>" if all(_BOLD.fullmatch(r) for r in kept) else tag
+
+
+def _hidden_code(html: str) -> str:
+    """Leftovers from pasting and importing that only show in the HTML editor."""
+    html = _in_text(html, lambda t: _QUOTE_CODES.sub(lambda m: unescape(m[0]), t))
+    parts, open_spans = [], []
+    for part in _TAG.split(html):
+        if re.match(r"<span\b", part, re.I):
+            part = _span(part)
+            open_spans.append({"": "", "<b>": "</b>"}.get(part, "</span>"))
+        elif re.match(r"</span\b", part, re.I) and open_spans:
+            part = open_spans.pop()
+        parts.append(part)
+    html = "".join(parts)
+    if re.search(r"<div\s", html, re.I) or html.count("<div>") != html.count("</div>"):
+        return html
+    html = re.sub(r"<div><br\s*/?></div>", "<div></div>", html)
+    html = re.sub(r"<br\s*/?>(?=<div>)", "", html)
+    return re.sub(r"(?:</div>)+(?:<div>)+|(?:<div>)+|(?:</div>)+", "<br>", html)
 
 
 def _spaces(html: str) -> str:
@@ -71,6 +113,7 @@ def _full_stop(html: str) -> str:
 
 
 _RULES = [
+    ("hidden code", _hidden_code),
     ("spacing", _spaces),
     ("spaces around /", _slashes),
     ("spaces around +", _pluses),
