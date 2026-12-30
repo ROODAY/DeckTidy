@@ -27,11 +27,13 @@ AI features send card text to the provider you configure. With Ollama it stays o
 
 ## Install
 
-Download [deck_tidy.ankiaddon](https://github.com/ROODAY/DeckTidy/releases/latest/download/deck_tidy.ankiaddon), open it with Anki, then restart Anki. Install updates the same way; your settings and saved answers are kept.
+In Anki, open **Tools > Add-ons > Get Add-ons**, enter the code `1682624691`, then restart Anki. Anki offers updates when they are published on [AnkiWeb](https://ankiweb.net/shared/info/1682624691).
+
+You can also download [deck_tidy.ankiaddon](https://github.com/ROODAY/DeckTidy/releases/latest/download/deck_tidy.ankiaddon) and open it with Anki. Both ways install to the same place, and updating keeps your settings and saved answers.
 
 To use the AI features, open **Tools > Deck Tidy**, click **Settings**, and add an API key. [config.md](anki_dupe_embedder/config.md) describes every setting.
 
-The add-on's folder is still called `anki_dupe_embedder`, its original name, so that updates keep existing settings and saved answers.
+Versions before 0.3.2 were installed in a folder called `anki_dupe_embedder`. Installing a newer one turns the old copy off. To keep its settings and saved answers, close Anki and rename that folder to `1682624691` before you update.
 
 | Provider | Chat | Embeddings |
 |---|---|---|
@@ -53,7 +55,7 @@ ruff check .
 python build.py
 ```
 
-The last command writes `dist/deck_tidy.ankiaddon`. To release a version, change `human_version` in `manifest.json`, then push a matching tag such as `v0.3.0`. GitHub Actions runs the tests, builds the add-on and publishes the release.
+The last command writes `dist/deck_tidy.ankiaddon`. To release a version, change `human_version` in `manifest.json`, then push a matching tag such as `v0.3.2`. GitHub Actions runs the tests, builds the add-on and publishes the release. Then upload the same file to AnkiWeb by hand.
 
 ## License
 

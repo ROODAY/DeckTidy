@@ -1,5 +1,7 @@
 {
-    "package": "anki_dupe_embedder",
+    "package": "1682624691",
     "name": "Deck Tidy",
-    "human_version": "0.3.1"
+    "human_version": "0.3.2",
+    "homepage": "https://ankiweb.net/shared/info/1682624691",
+    "conflicts": ["anki_dupe_embedder"]
 }
